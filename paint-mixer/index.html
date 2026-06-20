@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#1b1b1f">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="PaintMix">
+  <title>PaintMix — Mix any color from your paints</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">🎨</span>
+      <span>PaintMix</span>
+    </div>
+    <button id="helpBtn" class="ghost-btn" aria-label="Help">?</button>
+  </header>
+
+  <!-- ============ PAINTS / CALIBRATION ============ -->
+  <section id="view-paints" class="view active">
+    <div class="view-head">
+      <h1>My Paints</h1>
+      <p class="sub">Photograph your paints in the light you'll paint in, then tap each brushed swatch to teach the app its real color.</p>
+    </div>
+
+    <div class="card">
+      <label class="file-btn">
+        <input type="file" id="paintPhoto" accept="image/*" capture="environment" hidden>
+        <span>📷 Upload / take a photo of your paint swatches</span>
+      </label>
+
+      <div id="paintPickerWrap" class="picker-wrap hidden">
+        <p class="hint">Pinch/scroll to inspect. Tap a brushed swatch to sample its color.</p>
+        <div class="canvas-stage">
+          <canvas id="paintCanvas"></canvas>
+          <div id="paintLoupe" class="loupe hidden"><div class="loupe-dot"></div></div>
+        </div>
+        <div class="sample-row">
+          <div class="swatch-preview" id="paintSwatchPreview"></div>
+          <input type="text" id="paintName" placeholder="Paint name (e.g. Titanium White)" autocomplete="off">
+          <button id="addPaintBtn" class="primary-btn" disabled>Add</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row-between">
+        <h2>Palette <span id="paintCount" class="pill">0</span></h2>
+        <button id="clearPaintsBtn" class="ghost-btn small">Clear all</button>
+      </div>
+      <ul id="paintList" class="paint-list"></ul>
+      <p id="paintsEmpty" class="empty">No paints yet. Add at least 2 (white &amp; a dark help a lot).</p>
+      <details class="quickadd">
+        <summary>Add a paint by hand (no photo)</summary>
+        <div class="sample-row">
+          <input type="color" id="manualColor" value="#cccccc">
+          <input type="text" id="manualName" placeholder="Paint name" autocomplete="off">
+          <button id="manualAddBtn" class="primary-btn">Add</button>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- ============ REFERENCE / TARGET ============ -->
+  <section id="view-target" class="view">
+    <div class="view-head">
+      <h1>Target Color</h1>
+      <p class="sub">Upload the art or photo you're painting, then use the eyedropper to pick the color you want to mix.</p>
+    </div>
+
+    <div class="card">
+      <label class="file-btn">
+        <input type="file" id="refPhoto" accept="image/*" hidden>
+        <span>🖼️ Upload reference image</span>
+      </label>
+
+      <div id="refPickerWrap" class="picker-wrap hidden">
+        <p class="hint">Tap anywhere to eyedrop a color. Use the magnifier for precision.</p>
+        <div class="canvas-stage">
+          <canvas id="refCanvas"></canvas>
+          <div id="refLoupe" class="loupe hidden"><div class="loupe-dot"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card target-card">
+      <h2>Selected target</h2>
+      <div class="target-display">
+        <div class="swatch-preview big" id="targetSwatch"></div>
+        <div class="target-info">
+          <div id="targetHex" class="mono">—</div>
+          <button id="goMixBtn" class="primary-btn wide" disabled>Find paint recipe →</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ MIX / RESULTS ============ -->
+  <section id="view-mix" class="view">
+    <div class="view-head">
+      <h1>Recipe</h1>
+      <p class="sub">Best mixes from your palette to reach the target color.</p>
+    </div>
+
+    <div class="card">
+      <div class="match-header">
+        <div class="match-col">
+          <span class="match-label">Target</span>
+          <div class="swatch-preview big" id="mixTarget"></div>
+        </div>
+        <div class="opts">
+          <label>Max paints per mix
+            <select id="maxPaints">
+              <option value="2">2</option>
+              <option value="3" selected>3</option>
+              <option value="4">4</option>
+            </select>
+          </label>
+          <button id="recomputeBtn" class="ghost-btn small">Recompute</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="results" class="results"></div>
+    <p id="mixEmpty" class="empty">Pick a target color and add some paints first.</p>
+  </section>
+
+  <nav class="tabbar">
+    <button class="tab active" data-view="paints"><span>🧪</span>Paints</button>
+    <button class="tab" data-view="target"><span>💧</span>Target</button>
+    <button class="tab" data-view="mix"><span>🎯</span>Mix</button>
+  </nav>
+
+  <dialog id="helpDialog">
+    <h2>How to use PaintMix</h2>
+    <ol>
+      <li><b>My Paints:</b> Brush out a stroke of every paint you own on paper. Photograph them <i>in the same light you'll paint in</i>. Tap each swatch and name it. White and a dark color (black/umber) make mixing far more accurate.</li>
+      <li><b>Target:</b> Upload the artwork/photo. Tap to eyedrop the exact color you want.</li>
+      <li><b>Mix:</b> The app shows recipes — how many <i>parts</i> of each paint to combine. Start with the biggest part and add the rest a little at a time.</li>
+    </ol>
+    <p class="fine">Mixing is modeled with Kubelka-Munk subtractive theory and matched in a perceptual color space (CIEDE2000). It's guidance to get you 90% there fast — trust your eyes for the final nudge.</p>
+    <form method="dialog"><button class="primary-btn wide">Got it</button></form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
